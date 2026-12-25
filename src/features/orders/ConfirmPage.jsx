@@ -30,7 +30,7 @@ function ConfirmForm({ order }) {
     resolver: zodResolver(confirmSchema),
     defaultValues: { received: 'all', receivedGallons: undefined, stars: undefined, note: '' },
   });
-  const { errors } = form.formState;
+  const { errors, isSubmitted } = form.formState;
   const [received, receivedGallons] = form.watch(['received', 'receivedGallons']);
   // Fields that no longer apply must not block the form.
   useEffect(() => {
@@ -54,6 +54,13 @@ function ConfirmForm({ order }) {
     },
     onError: (e) => applyFieldErrors(e, form.setError, ['receivedGallons', 'stars', 'note']),
   });
+  // What the server said was about the old answer, so any change clears it.
+  const { reset: forgetProblem } = confirm;
+  useEffect(() => {
+    forgetProblem();
+    if (isSubmitted && receivedGallons > 0) form.clearErrors('receivedGallons');
+  }, [received, receivedGallons, isSubmitted, forgetProblem, form]);
+  const counted = received !== 'less' || receivedGallons > 0;
   return (
     <form
       noValidate
@@ -108,7 +115,7 @@ function ConfirmForm({ order }) {
       </Card>
       <Card title="Amount to pay in cash">
         <p className="font-display text-h1 font-bold" aria-live="polite">
-          {formatMoney(amount)}
+          {counted ? formatMoney(amount) : 'Enter the gallons first'}
         </p>
         {received !== 'all' && (
           <p className="mt-2 text-slate-700">

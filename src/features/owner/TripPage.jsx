@@ -9,6 +9,7 @@ import {
   Button,
   ButtonLink,
   Card,
+  Dialog,
   EmptyState,
   ErrorBanner,
   Icon,
@@ -34,7 +35,8 @@ import {
 import { ReasonDialog, useOwnerMutation, useOwnerQuery } from './common.jsx';
 
 const STEPS = ['Arrived', 'Filling', 'Done'];
-const STEP_OF = { pending: 0, arrived: 1, filling: 2 };
+/** A step lights up once it has been reached, so nothing is lit on the way there. */
+const STEP_OF = { pending: -1, arrived: 0, filling: 1 };
 const DONE_TAG = {
   delivered: ['success', 'Delivered'],
   skipped: ['warning', 'Skipped'],
@@ -146,7 +148,13 @@ function CurrentStop({ trip, stop, onTrip, refetch }) {
   );
 }
 
-function OtherStop({ stop }) {
+const SupportLink = ({ phone }) => (
+  <a className="font-semibold text-tide-600 underline" href={`tel:${phone.replace(/\D/g, '')}`}>
+    {phone}
+  </a>
+);
+
+function OtherStop({ stop, supportPhone }) {
   const done = DONE_TAG[stop.status];
   return (
     <div
@@ -168,14 +176,19 @@ function OtherStop({ stop }) {
       </p>
       {stop.status === 'failed_code' && (
         <p className="mt-1 text-slate-700">
-          Five wrong codes were entered. Our team will settle this stop with you.
+          Five wrong codes were entered. Call support on <SupportLink phone={supportPhone} /> to
+          settle this stop.
         </p>
       )}
     </div>
   );
 }
 
+/** Leaving longer than this before the window gets a question first. */
+const EARLY_MS = 60 * 60_000;
+
 function StartCard({ trip, onTrip }) {
+  const [asking, setAsking] = useState(false);
   const start = useOwnerMutation(() => api.post(`/owner/trips/${trip.id}/start`), {
     onSuccess: onTrip,
   });
@@ -186,9 +199,40 @@ function StartCard({ trip, onTrip }) {
         before you leave.
       </p>
       {start.isError && <ErrorBanner error={start.error} />}
-      <Button block online icon={Truck} busy={start.isPending} onClick={() => start.mutate()}>
+      <Button
+        block
+        online
+        icon={Truck}
+        busy={start.isPending}
+        onClick={() =>
+          new Date(trip.windowStart) - Date.now() > EARLY_MS ? setAsking(true) : start.mutate()
+        }
+      >
         Start trip
       </Button>
+      {asking && (
+        <Dialog
+          open
+          onClose={() => setAsking(false)}
+          title="Start this trip early?"
+          description={`Customers expect you ${formatWindow(trip.windowStart, trip.windowEnd)}. Starting tells them you are on the way, and they can no longer cancel.`}
+        >
+          <div className="grid gap-3">
+            <Button
+              online
+              onClick={() => {
+                setAsking(false);
+                start.mutate();
+              }}
+            >
+              Start now
+            </Button>
+            <Button variant="quiet" onClick={() => setAsking(false)}>
+              Wait
+            </Button>
+          </div>
+        </Dialog>
+      )}
     </Card>
   );
 }
@@ -197,6 +241,18 @@ const ENDED = { completed: 'Trip complete', aborted: 'Trip stopped' };
 
 const Finished = ({ trip, onClose }) => (
   <Card title={ENDED[trip.status]} highlight>
+    {trip.stops
+      .filter((s) => s.status === 'failed_code')
+      .map((s) => (
+        <div key={s.id} className="mb-4">
+          <Banner variant="warning" title={`Stop ${s.sequence}, ${s.home}, is locked`}>
+            Five wrong codes were entered, so {formatGallons(s.gallons)} and{' '}
+            {formatMoney(s.cashDue)} are not counted yet. Call support on{' '}
+            <SupportLink phone={trip.supportPhone} /> and we will settle it with you and the
+            customer.
+          </Banner>
+        </div>
+      ))}
     <p className="mb-1 text-h3 font-semibold">
       {formatGallons(trip.deliveredGallons)} delivered, {formatMoney(trip.earnings)} earned
     </p>
@@ -220,7 +276,7 @@ function Trip({ trip, onTrip, refetch }) {
           stop.id === trip.currentStopId ? (
             <CurrentStop key={`${stop.id}-${stop.status}`} {...{ trip, stop, onTrip, refetch }} />
           ) : (
-            <OtherStop key={stop.id} stop={stop} />
+            <OtherStop key={stop.id} stop={stop} supportPhone={trip.supportPhone} />
           ),
         )}
       </div>

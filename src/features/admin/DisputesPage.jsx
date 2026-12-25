@@ -72,10 +72,12 @@ function Settle({ dispute, onClose }) {
             { value: 'delivered', label: 'The water was delivered' },
             { value: 'not_delivered', label: 'The water was not delivered' },
           ])}
-        {rows('status', 'Decision', [
-          { value: 'resolved', label: 'Resolved', detail: 'The report was right.' },
-          { value: 'rejected', label: 'Rejected', detail: 'The report was not right.' },
-        ])}
+        {/* A locked stop is not a complaint, so there is no report to agree with. */}
+        {!dispute.needsOutcome &&
+          rows('status', 'Decision', [
+            { value: 'resolved', label: 'Resolved', detail: 'The report was right.' },
+            { value: 'rejected', label: 'Rejected', detail: 'The report was not right.' },
+          ])}
         <Textarea
           label="Note"
           maxLength={500}

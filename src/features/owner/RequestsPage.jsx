@@ -41,21 +41,29 @@ const deadline = (r) =>
     ? `Answer by ${formatTime(r.respondBy)}`
     : `Neighbours can join until ${formatTime(r.cutoffAt)}`;
 
-/** Accept and Decline, with a second question for trips below the smallest size. */
+/** Errors that are really questions, and the dialog that asks each one. */
+const QUESTIONS = { TRIP_BELOW_MINIMUM: 'below', TRIP_SAME_WINDOW: 'window' };
+
+/** Accept and Decline, with a second question for small trips and for two trips at one time. */
 function Answer({ request, small }) {
   const navigate = useNavigate();
   const [asking, setAsking] = useState(null);
+  // The API asks one question at a time, so earlier yes answers are sent along with the next.
   const accept = useOwnerMutation(
-    (acceptBelowMinimum) => api.post(`/owner/pools/${request.id}/accept`, { acceptBelowMinimum }),
+    (answers) => api.post(`/owner/pools/${request.id}/accept`, answers),
     {
       onSuccess: () => {
         toast('Trip accepted. Customers have been told.');
         navigate('/o/trip');
       },
-      onError: (e) => e.code === 'TRIP_BELOW_MINIMUM' && setAsking('below'),
+      onError: (e) => QUESTIONS[e.code] && setAsking(QUESTIONS[e.code]),
     },
   );
-  const failed = accept.isError && accept.error.code !== 'TRIP_BELOW_MINIMUM';
+  const failed = accept.isError && !QUESTIONS[accept.error.code];
+  const yes = (answer) => {
+    setAsking(null);
+    accept.mutate({ ...accept.variables, ...answer });
+  };
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -63,7 +71,7 @@ function Answer({ request, small }) {
           small={small}
           online
           busy={accept.isPending}
-          onClick={() => (request.belowMinimum ? setAsking('below') : accept.mutate(false))}
+          onClick={() => (request.belowMinimum ? setAsking('below') : accept.mutate({}))}
         >
           {small ? 'Accept' : 'Accept trip'}
         </Button>
@@ -84,8 +92,25 @@ function Answer({ request, small }) {
           description={`This trip is ${formatGallons(request.filledGallons)}. Accept anyway?`}
         >
           <div className="grid gap-3">
-            <Button online busy={accept.isPending} onClick={() => accept.mutate(true)}>
+            <Button online onClick={() => yes({ acceptBelowMinimum: true })}>
               Accept anyway
+            </Button>
+            <Button variant="quiet" onClick={() => setAsking(null)}>
+              Go back
+            </Button>
+          </div>
+        </Dialog>
+      )}
+      {asking === 'window' && (
+        <Dialog
+          open
+          onClose={() => setAsking(null)}
+          title="You already have a trip at this time"
+          description={`You have accepted another trip for ${formatWindow(request.windowStart, request.windowEnd)}. You can only drive one at a time.`}
+        >
+          <div className="grid gap-3">
+            <Button online onClick={() => yes({ acceptSameWindow: true })}>
+              Accept this one too
             </Button>
             <Button variant="quiet" onClick={() => setAsking(null)}>
               Go back

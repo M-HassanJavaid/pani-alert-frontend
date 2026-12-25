@@ -7,12 +7,12 @@ import { api, queryString } from '@/lib/api.js';
 import { useDebounced } from '@/lib/hooks.js';
 import { formatDate, formatGallons } from '@/shared/index.js';
 import { HomeLink } from './DuePage.jsx';
-import { describeCycle } from './common.jsx';
+import { Cycle } from './common.jsx';
 
 const columns = [
   { key: 'home', label: 'Home', render: (r) => <HomeLink row={r} /> },
   { key: 'area', label: 'Area' },
-  { key: 'cycleDays', label: 'Refills', render: (r) => describeCycle(r.cycleDays) },
+  { key: 'cycleDays', label: 'Refills', render: (r) => <Cycle row={r} /> },
   {
     key: 'usualGallons',
     label: 'Usual order',

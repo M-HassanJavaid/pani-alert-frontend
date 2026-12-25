@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { PageHeader } from '@/app/Layout.jsx';
 import {
+  Banner,
   Button,
   Card,
   Dialog,
@@ -30,7 +31,7 @@ const STATUS = {
 function Invite({ onClose }) {
   const form = useForm({
     resolver: zodResolver(ownerInviteSchema),
-    defaultValues: { email: '', businessName: '' },
+    defaultValues: { email: '', businessName: '', convertCustomer: false },
   });
   const { errors } = form.formState;
   const send = useAdminMutation(
@@ -38,6 +39,10 @@ function Invite({ onClose }) {
     'Owner added',
     onClose,
   );
+  const typed = form.watch('email');
+  // Asked again if the address changes, because the yes was for that one person.
+  const isCustomer =
+    send.error?.code === 'OWNER_IS_CUSTOMER' && send.variables.email === typed.trim().toLowerCase();
   return (
     <Dialog
       open
@@ -49,9 +54,12 @@ function Invite({ onClose }) {
         noValidate
         className="grid gap-4"
         onSubmit={form.handleSubmit((values) =>
-          send.mutate(values, {
-            onError: (e) => applyFieldErrors(e, form.setError, ['email', 'businessName']),
-          }),
+          send.mutate(
+            { ...values, convertCustomer: isCustomer },
+            {
+              onError: (e) => applyFieldErrors(e, form.setError, ['email', 'businessName']),
+            },
+          ),
         )}
       >
         <Input
@@ -66,9 +74,16 @@ function Invite({ onClose }) {
           error={errors.email?.message}
           {...form.register('email')}
         />
-        {send.isError && <ErrorBanner error={send.error} />}
+        {isCustomer ? (
+          <Banner variant="warning" title="This address belongs to a customer">
+            Their account becomes an owner account. Their saved home is removed, so they can no
+            longer order water with it. Past orders stay on record.
+          </Banner>
+        ) : (
+          send.isError && <ErrorBanner error={send.error} />
+        )}
         <Button type="submit" online busy={send.isPending}>
-          Add owner
+          {isCustomer ? 'Make them an owner' : 'Add owner'}
         </Button>
       </form>
     </Dialog>
@@ -132,7 +147,7 @@ export function OwnersPage() {
     {
       key: 'reliabilityScore',
       label: 'Reliability',
-      render: (o) => `${o.reliabilityScore} of 100`,
+      render: (o) => (o.reliabilityScore == null ? 'New' : `${o.reliabilityScore} of 100`),
     },
     { key: 'rating', label: 'Rating', render: (o) => o.rating ?? 'None yet' },
     {

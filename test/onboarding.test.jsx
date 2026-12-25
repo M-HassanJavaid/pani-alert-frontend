@@ -103,7 +103,7 @@ describe('address (C2)', () => {
   it('asks for missing details, then saves', async () => {
     let home = null;
     const calls = mockApi({
-      'GET /me': () => ({ ...CUSTOMER, phone: null, home }),
+      'GET /me': () => ({ ...CUSTOMER, name: null, phone: null, home }),
       'GET /areas': AREAS,
       'POST /homes': () => (home = HOME),
     });
@@ -117,11 +117,20 @@ describe('address (C2)', () => {
     await user.type(screen.getByLabelText('Mobile number'), '0300 1234567');
     await user.click(screen.getByRole('radio', { name: '1,000 gal' }));
     await user.click(screen.getByRole('button', { name: 'Save address and continue' }));
+    expect(await screen.findByText('Enter your name.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Your name'), 'Ahmed Raza');
+    await user.click(screen.getByRole('button', { name: 'Save address and continue' }));
+    // The pin still sits in the middle of the area, which is nobody's gate.
+    expect(await screen.findByText(/Move the pin to your gate/)).toBeInTheDocument();
+    expect(calls.some((c) => c.key === 'POST /homes')).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'The pin is on my gate' }));
+    await user.click(screen.getByRole('button', { name: 'Save address and continue' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/home'));
     expect(calls.find((c) => c.key === 'POST /homes').body).toMatchObject({
       areaId: HOME.area.id,
       location: { lat: 24.5, lng: 67.5 },
       tankGallons: 1000,
+      name: 'Ahmed Raza',
       phone: '+923001234567',
     });
   });

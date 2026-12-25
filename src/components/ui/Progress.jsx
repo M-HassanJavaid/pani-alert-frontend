@@ -65,7 +65,10 @@ export function ProbabilityBar({ percent }) {
   );
 }
 
-/** Segmented bar with a label over each step. `current` is an index; pass steps.length when done. */
+/**
+ * Segmented bar with a label over each step. `current` is an index: -1 before the first step,
+ * steps.length when done.
+ */
 export function Stepper({ label, steps, current }) {
   return (
     <ol aria-label={label} className="flex gap-1.5">

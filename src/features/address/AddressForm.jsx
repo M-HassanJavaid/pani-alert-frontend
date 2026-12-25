@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { LocateFixed } from 'lucide-react';
+import { Check, LocateFixed } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { MapPicker } from '@/components/lazyMap.jsx';
@@ -21,7 +21,17 @@ import { useMe } from '@/lib/hooks.js';
 import { toast } from '@/lib/toast.js';
 import { TANK_GALLONS, formatNumber, homeSchema } from '@/shared/index.js';
 
-const NAMES = ['areaId', 'lane', 'houseNo', 'landmark', 'type', 'tankGallons', 'location', 'phone'];
+const NAMES = [
+  'name',
+  'areaId',
+  'lane',
+  'houseNo',
+  'landmark',
+  'type',
+  'tankGallons',
+  'location',
+  'phone',
+];
 const tankOptions = TANK_GALLONS.map((g, i) => ({
   value: g,
   label: `${formatNumber(g)}${i === TANK_GALLONS.length - 1 ? '+' : ''} gal`,
@@ -73,6 +83,8 @@ function Waitlist({ location }) {
 function Form({ areas, home, submitLabel, onSaved }) {
   const [moved, setMoved] = useState(false);
   const [locating, setLocating] = useState(false);
+  // The pin starts in the middle of the area. Only the customer knows when it is on their gate.
+  const [placed, setPlaced] = useState(Boolean(home));
   const form = useForm({
     resolver: zodResolver(homeSchema),
     defaultValues: home
@@ -88,7 +100,9 @@ function Form({ areas, home, submitLabel, onSaved }) {
         },
   });
   const { errors } = form.formState;
-  const askPhone = !useMe().data?.phone;
+  const { data: me } = useMe();
+  // Whoever is asked has no saved value, so an empty answer is a mistake and not a skipped one.
+  const [askName, askPhone] = [!me?.name, !me?.phone];
   const [areaId, type, location] = form.watch(['areaId', 'type', 'location']);
   const area = areas.find((a) => a.id === areaId);
 
@@ -100,7 +114,8 @@ function Form({ areas, home, submitLabel, onSaved }) {
   });
   const outside = save.error?.code === 'HOME_OUTSIDE_AREA';
 
-  const setLocation = (point) => {
+  const setLocation = (point, byHand = true) => {
+    setPlaced(byHand);
     form.setValue('location', point, {
       shouldDirty: true,
       shouldValidate: form.formState.isSubmitted,
@@ -124,15 +139,27 @@ function Form({ areas, home, submitLabel, onSaved }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <form noValidate id="address-form" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
+      <form
+        noValidate
+        id="address-form"
+        onSubmit={form.handleSubmit((v) => placed && save.mutate(v))}
+      >
         <Card title="Your address" className="grid gap-4">
+          {askName && (
+            <Input
+              label="Your name"
+              autoComplete="name"
+              error={errors.name?.message}
+              {...form.register('name')}
+            />
+          )}
           <Select
             label="Area"
             error={errors.areaId?.message}
             {...form.register('areaId', {
               onChange: (e) => {
                 const next = areas.find((a) => a.id === e.target.value);
-                if (next) setLocation(centreOf(next));
+                if (next) setLocation(centreOf(next), false);
               },
             })}
           >
@@ -232,7 +259,22 @@ function Form({ areas, home, submitLabel, onSaved }) {
         >
           <p className="mb-3 text-slate-700">Drag the pin to your gate so the driver finds you.</p>
           <MapPicker value={location} onChange={setLocation} polygon={area?.polygon} />
-          <FieldError>{errors.location && 'Place the pin on your home.'}</FieldError>
+          {location && !placed && (
+            <Button
+              className="mt-3"
+              variant="secondary"
+              icon={Check}
+              onClick={() => setPlaced(true)}
+            >
+              The pin is on my gate
+            </Button>
+          )}
+          <FieldError>
+            {(errors.location && 'Choose your area, then place the pin on your home.') ||
+              (form.formState.isSubmitted &&
+                !placed &&
+                'Move the pin to your gate, or tell us it is already there.')}
+          </FieldError>
         </Card>
         {outside && <Waitlist location={location} />}
         {save.isError && !outside && <ErrorBanner error={save.error} />}

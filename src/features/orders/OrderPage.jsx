@@ -99,7 +99,6 @@ function OrderForm({ home, options, poolId, usualGallons }) {
   const key = useRef(newKey());
 
   const possible = options.takingOrders && !options.activeOrderId;
-  const mode = canPool(gallons) ? wantedMode : 'solo';
   const base = { homeId: home.id, gallons, windowStart };
   const joinsChosen = joining && joining.windowStart === windowStart;
   const inputs = {
@@ -110,6 +109,10 @@ function OrderForm({ home, options, poolId, usualGallons }) {
     solo: useQuote(inputs.solo, possible),
     pool: useQuote(inputs.pool, possible && canPool(gallons)),
   };
+  // Overnight, neighbours would only hear about an early trip after it closed.
+  const tooLate = quotes.pool.error?.code === 'ORDER_SHARE_TOO_LATE';
+  const canShare = canPool(gallons) && !tooLate;
+  const mode = canShare ? wantedMode : 'solo';
   const quote = quotes[mode];
 
   const place = useMutation({
@@ -145,13 +148,15 @@ function OrderForm({ home, options, poolId, usualGallons }) {
     {
       value: 'pool',
       label: 'Join neighbours',
-      disabled: !canPool(gallons),
-      aside: canPool(gallons) && quotes.pool.data && formatMoney(quotes.pool.data.total),
+      disabled: !canShare,
+      aside: canShare && quotes.pool.data && formatMoney(quotes.pool.data.total),
       detail: !canPool(gallons)
         ? `Only for ${formatGallons(POOL_MAX_ORDER_GALLONS)} or less, so everyone fits.`
-        : quotes.pool.data?.savedVsSolo > 0
-          ? `Save ${formatMoney(quotes.pool.data.savedVsSolo)}. Others may still join.`
-          : 'Start a shared trip. The price drops as neighbours join.',
+        : tooLate
+          ? 'Too late to tell neighbours about this time. Choose a later one to share.'
+          : quotes.pool.data?.savedVsSolo > 0
+            ? `Save ${formatMoney(quotes.pool.data.savedVsSolo)}. Others may still join.`
+            : 'Start a shared trip. The price drops as neighbours join.',
     },
     {
       value: 'solo',
@@ -235,7 +240,6 @@ function OrderForm({ home, options, poolId, usualGallons }) {
             possible && !quote.isError && <Skeleton className="h-28" />
           )}
           <div className="mt-4 grid gap-3">
-            {notice && <Banner variant="warning">{notice}</Banner>}
             {quote.isError && (
               <ErrorBanner
                 error={quote.error}
@@ -246,8 +250,10 @@ function OrderForm({ home, options, poolId, usualGallons }) {
                 }
               />
             )}
-            {problem && <ErrorBanner error={problem} />}
             <ActionBar>
+              {/* Inside the bar, so the answer shows where the button was pressed. */}
+              {notice && <Banner variant="warning">{notice}</Banner>}
+              {problem && <ErrorBanner error={problem} />}
               <Button
                 block
                 online
@@ -255,8 +261,8 @@ function OrderForm({ home, options, poolId, usualGallons }) {
                 disabled={!possible || !quote.data || quote.isError || quote.isPlaceholderData}
                 onClick={() => place.mutate()}
               >
-                Request tanker
-                {quote.data && (
+                {place.isPending ? 'Sending…' : 'Request tanker'}
+                {quote.data && !place.isPending && (
                   <span className="md:hidden"> · {formatMoney(quote.data.total)}</span>
                 )}
               </Button>

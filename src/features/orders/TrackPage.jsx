@@ -3,7 +3,7 @@ import { PageHeader } from '@/app/Layout.jsx';
 import { RouteMap } from '@/components/lazyMap.jsx';
 import { Banner, ButtonLink, Card, Stepper, VerifiedBadge } from '@/components/ui/index.js';
 import { formatPhone, formatWindow } from '@/shared/index.js';
-import { CurrentOrder, NoOrder } from './common.jsx';
+import { CancelOrder, CurrentOrder, NoOrder } from './common.jsx';
 
 const STEPS = ['Requested', 'Assigned', 'On the way', 'Delivering', 'Done'];
 
@@ -88,7 +88,9 @@ function Track({ order }) {
               start={order.tracking.tankerStart}
               stops={[{ ...order.home.location, label: order.home.label }]}
             />
-            <p className="mt-2 text-small text-slate-500">Location updates every few minutes.</p>
+            <p className="mt-2 text-small text-slate-500">
+              This shows where the tanker starts and your home, not where it is right now.
+            </p>
           </Card>
         )}
       </div>
@@ -120,6 +122,7 @@ function Track({ order }) {
           </ButtonLink>
         )}
         {order.owner.driverPhone && <OwnerCard owner={order.owner} />}
+        <CancelOrder order={order} />
       </div>
     </div>
   );

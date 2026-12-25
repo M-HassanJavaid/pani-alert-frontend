@@ -3,10 +3,21 @@ import { useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { Banner, Button, ButtonLink, Card, ErrorBanner, Loaded } from '@/components/ui/index.js';
 import { api } from '@/lib/api.js';
+import { useTitle } from '@/lib/hooks.js';
 import { formatGallons, formatMoney, formatWindow } from '@/shared/index.js';
 import { NotFound } from '../info/InfoPages.jsx';
 
 const orderInstead = <ButtonLink to="/c/order">Order for another time</ButtonLink>;
+
+const BadLink = () => (
+  <Banner
+    variant="warning"
+    title="This link is not valid"
+    action={<ButtonLink to="/">Go to Paani Alert</ButtonLink>}
+  >
+    It may be incomplete. Open it from the email again, or sign in and do it there.
+  </Banner>
+);
 
 const Facts = ({ rows }) => (
   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
@@ -45,6 +56,7 @@ function OfferCard({ token, action }) {
         {formatMoney(book.data.total)} in cash or less. We emailed you the delivery code.
       </Banner>
     );
+  if (preview.error?.code === 'LINK_INVALID') return <BadLink />;
   return (
     <Loaded query={preview}>
       {({ state, offer, message }) => {
@@ -104,6 +116,7 @@ function StopCard({ token }) {
     false: 'Reminder emails are off',
     true: 'Reminder emails are on again',
   }[on];
+  if (change.error?.code === 'LINK_INVALID') return <BadLink />;
   return (
     <Card title={title}>
       <p role="status" className="mb-4 text-slate-700">
@@ -132,6 +145,7 @@ function StopCard({ token }) {
 export function EmailLinkPage() {
   const { action } = useParams();
   const token = useLocation().hash.slice(1);
+  useTitle('Link from your email');
   if (!['order', 'join', 'stop'].includes(action)) return <NotFound />;
   return (
     <div className="mx-auto w-full max-w-md py-6">

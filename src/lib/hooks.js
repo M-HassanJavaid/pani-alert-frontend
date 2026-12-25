@@ -18,6 +18,13 @@ function watchConnection(notify) {
 }
 export const useOnline = () => useSyncExternalStore(watchConnection, () => navigator.onLine);
 
+/** Names the browser tab after the page. */
+export function useTitle(title) {
+  useEffect(() => {
+    document.title = title ? `${title} | Paani Alert` : 'Paani Alert';
+  }, [title]);
+}
+
 export function useDebounced(value, ms = 250) {
   const [settled, setSettled] = useState(value);
   useEffect(() => {

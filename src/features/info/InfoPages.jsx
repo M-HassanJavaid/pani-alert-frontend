@@ -1,25 +1,33 @@
 import { MapPinOff } from 'lucide-react';
 import { ButtonLink, Card, EmptyState } from '@/components/ui/index.js';
 import { PageHeader } from '@/app/Layout.jsx';
+import { useTitle } from '@/lib/hooks.js';
 
 const phone = import.meta.env.VITE_SUPPORT_PHONE || '021-0000000';
+const PhoneLink = () => (
+  <a className="font-semibold text-tide-600 underline" href={`tel:${phone.replace(/\D/g, '')}`}>
+    {phone}
+  </a>
+);
 
 export const Help = () => (
   <>
     <PageHeader title="Help and contact" />
-    <Card>
-      <p>
-        Call us on{' '}
-        <a
-          className="font-semibold text-tide-600 underline"
-          href={`tel:${phone.replace(/\D/g, '')}`}
-        >
-          {phone}
-        </a>
-        . If less water arrived than you ordered, tell us on the Confirm delivery page and we will
-        look into it.
-      </p>
-    </Card>
+    <div className="grid gap-4">
+      <Card>
+        <p>
+          Call us on <PhoneLink />. If less water arrived than you ordered, tell us on the Confirm
+          delivery page and we will look into it.
+        </p>
+      </Card>
+      <Card title="Do you own a tanker?">
+        <p>
+          Call us on <PhoneLink /> with your business name, the areas you serve and your email
+          address. We add you as an owner, and you then sign in with that email address to set up
+          your tanker. Please do not sign up as a customer first.
+        </p>
+      </Card>
+    </div>
   </>
 );
 
@@ -56,11 +64,14 @@ export const Privacy = () => (
   </>
 );
 
-export const NotFound = () => (
-  <>
-    <h1 className="sr-only">Page not found</h1>
-    <EmptyState icon={MapPinOff} action={<ButtonLink to="/">Go home</ButtonLink>}>
-      We could not find that page.
-    </EmptyState>
-  </>
-);
+export function NotFound() {
+  useTitle('Page not found');
+  return (
+    <>
+      <h1 className="sr-only">Page not found</h1>
+      <EmptyState icon={MapPinOff} action={<ButtonLink to="/">Go home</ButtonLink>}>
+        We could not find that page.
+      </EmptyState>
+    </>
+  );
+}

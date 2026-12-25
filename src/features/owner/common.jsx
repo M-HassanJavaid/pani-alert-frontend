@@ -72,7 +72,15 @@ export const RoughTag = () => <Tag>Rough estimate</Tag>;
 export const describeCycle = (days) =>
   days == null ? 'Not known yet' : `Every ${Math.round(days)} days`;
 
-const waiting = (until) => `Waiting until ${formatDate(until)}, ${formatTime(until)}`;
+/** The cycle, marked when it rests on too few deliveries. */
+export const Cycle = ({ row }) => (
+  <span className="flex flex-wrap items-center gap-2">
+    {describeCycle(row.cycleDays)}
+    {row.rough && <RoughTag />}
+  </span>
+);
+
+export const waiting = (until) => `Waiting until ${formatDate(until)}, ${formatTime(until)}`;
 
 /** Sends refill reminders and says what happened, including homes that were left out. */
 export const useSendReminders = (onSent) =>

@@ -1,9 +1,20 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Droplets } from 'lucide-react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ButtonLink, Card, EmptyState, Loaded, cx } from '@/components/ui/index.js';
+import {
+  Button,
+  ButtonLink,
+  Card,
+  Dialog,
+  EmptyState,
+  ErrorBanner,
+  Loaded,
+  cx,
+} from '@/components/ui/index.js';
 import { api, queryString } from '@/lib/api.js';
 import { useLiveOrder } from '@/lib/live.js';
+import { toast } from '@/lib/toast.js';
 import { formatGallons, formatMoney } from '@/shared/index.js';
 
 export const useOrders = (params) =>
@@ -75,9 +86,66 @@ export function PriceBreakdown({ price, gallons }) {
   );
 }
 
-/** Main action, kept in reach at the bottom of the screen on phones. */
+/** Asks before a change to the order, then shows the result. */
+export function ConfirmDialog({ title, description, action, path, done, variant, onClose }) {
+  const queryClient = useQueryClient();
+  const run = useMutation({
+    mutationFn: () => api.post(path),
+    onSuccess: (order) => {
+      queryClient.setQueryData(['orders', order.id], order);
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      toast(done);
+      onClose();
+    },
+  });
+  return (
+    <Dialog open onClose={onClose} title={title} description={description}>
+      <div className="grid gap-3">
+        {run.isError && <ErrorBanner error={run.error} />}
+        <Button variant={variant} online busy={run.isPending} onClick={() => run.mutate()}>
+          {action}
+        </Button>
+        <Button variant="quiet" onClick={onClose}>
+          Keep my order
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** The cancel button with its question, while cancelling is still possible. */
+export function CancelOrder({ order }) {
+  const [asking, setAsking] = useState(false);
+  if (!['requested', 'accepted'].includes(order.status)) return null;
+  return (
+    <div>
+      <Button variant="destructive" block onClick={() => setAsking(true)}>
+        {order.status === 'requested' ? 'Cancel request' : 'Cancel order'}
+      </Button>
+      <p className="mt-2 text-small text-slate-700">
+        Free to cancel until the tanker is on the way.
+      </p>
+      {asking && (
+        <ConfirmDialog
+          title="Cancel this order?"
+          description="Nothing is charged. Neighbours in the trip keep their price."
+          action="Cancel my order"
+          variant="destructive"
+          path={`/orders/${order.id}/cancel`}
+          done="Order cancelled"
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Main action, pinned to the bottom of the screen on phones. */
 export const ActionBar = ({ children }) => (
-  <div className="sticky bottom-0 z-10 -mx-4 grid gap-2 border-t border-line bg-white p-4 md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+  <div
+    data-action-bar
+    className="fixed inset-x-0 bottom-0 z-20 grid gap-2 border-t border-line bg-white p-4 md:static md:border-0 md:bg-transparent md:p-0"
+  >
     {children}
   </div>
 );

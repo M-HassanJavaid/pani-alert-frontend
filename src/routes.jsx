@@ -1,5 +1,5 @@
 import { Droplets, House, Mail, ReceiptText, UserRound } from 'lucide-react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, ScrollRestoration } from 'react-router-dom';
 import { ErrorPage } from './app/ErrorPage.jsx';
 import { Guard, RoleRedirect } from './app/guards.jsx';
 import { Layout } from './app/Layout.jsx';
@@ -31,7 +31,13 @@ export const routes = [
   {
     ErrorBoundary: ErrorPage,
     HydrateFallback: () => null,
-    element: <Outlet />,
+    element: (
+      <>
+        {/* A new page starts at the top; going back returns to where you were. */}
+        <ScrollRestoration />
+        <Outlet />
+      </>
+    ),
     children: [
       { path: '/', element: <RoleRedirect /> },
       {
@@ -105,17 +111,12 @@ export const routes = [
           {
             lazy: admin('AdminLayout'),
             children: [
-              {
-                lazy: admin('AdminFrame'),
-                children: [
-                  { path: 'orders', lazy: admin('OrdersPage') },
-                  { path: 'disputes', lazy: admin('DisputesPage') },
-                  { path: 'emails', lazy: admin('EmailsPage') },
-                  { path: 'owners', lazy: admin('OwnersPage') },
-                  { path: 'areas', lazy: admin('AreasPage') },
-                  { path: 'templates', lazy: admin('TemplatesPage') },
-                ],
-              },
+              { path: 'orders', lazy: admin('OrdersPage') },
+              { path: 'disputes', lazy: admin('DisputesPage') },
+              { path: 'emails', lazy: admin('EmailsPage') },
+              { path: 'owners', lazy: admin('OwnersPage') },
+              { path: 'areas', lazy: admin('AreasPage') },
+              { path: 'templates', lazy: admin('TemplatesPage') },
             ],
           },
         ],

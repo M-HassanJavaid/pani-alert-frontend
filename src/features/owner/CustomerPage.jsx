@@ -26,6 +26,7 @@ import {
   useOwnerMutation,
   useOwnerQuery,
   useSendReminders,
+  waiting,
 } from './common.jsx';
 
 const dayAndMonth = (at) => formatDate(at).replace(/^\w+ /, '');
@@ -35,7 +36,10 @@ function Actions({ customer }) {
   const slot = customer.suggestedSlot;
   const offer = useOwnerMutation(
     () => api.post(`/owner/customers/${customer.homeId}/offer-slot`, { windowStart: slot.start }),
-    { onSuccess: () => toast('Slot offered by email') },
+    {
+      onSuccess: ({ sendAfter }) =>
+        toast(new Date(sendAfter) > new Date() ? waiting(sendAfter) : 'Slot offered by email'),
+    },
   );
   const blocked = customer.activeOrder
     ? 'This home already has an order.'
@@ -94,7 +98,11 @@ const Customer = ({ customer: c }) => (
     />
     <div className="grid gap-4">
       <div className="grid gap-4 md:grid-cols-3">
-        <Tile label="Refills" value={describeCycle(c.cycleDays)} />
+        <Tile
+          label="Refills"
+          value={describeCycle(c.cycleDays)}
+          detail={c.rough && 'Rough estimate'}
+        />
         <Tile
           label="Usual order"
           value={c.usualGallons ? formatGallons(c.usualGallons) : 'Not known yet'}

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Copy, Mail, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/app/Layout.jsx';
@@ -16,7 +16,7 @@ import {
 import { api } from '@/lib/api.js';
 import { toast } from '@/lib/toast.js';
 import { formatGallons, formatMoney, formatTime, formatWindow } from '@/shared/index.js';
-import { CurrentOrder, PriceBreakdown, nextStep } from './common.jsx';
+import { CancelOrder, ConfirmDialog, CurrentOrder, PriceBreakdown, nextStep } from './common.jsx';
 
 const orderAgain = <ButtonLink to="/c/order">Order again</ButtonLink>;
 
@@ -32,6 +32,12 @@ function StatusBanner({ order }) {
       );
     case 'accepted':
     case 'en_route':
+      if (order.stopLocked)
+        return (
+          <Banner variant="warning" title="The delivery code did not match" action={go}>
+            Our support team will call you to sort it out.
+          </Banner>
+        );
       return (
         <Banner
           variant="success"
@@ -118,33 +124,6 @@ function InviteDialog({ poolId, onClose }) {
   );
 }
 
-/** Asks before a change to the order, then shows the result. */
-function ConfirmDialog({ title, description, action, path, done, variant, onClose }) {
-  const queryClient = useQueryClient();
-  const run = useMutation({
-    mutationFn: () => api.post(path),
-    onSuccess: (order) => {
-      queryClient.setQueryData(['orders', order.id], order);
-      queryClient.invalidateQueries({ queryKey: ['orders'] });
-      toast(done);
-      onClose();
-    },
-  });
-  return (
-    <Dialog open onClose={onClose} title={title} description={description}>
-      <div className="grid gap-3">
-        {run.isError && <ErrorBanner error={run.error} />}
-        <Button variant={variant} online busy={run.isPending} onClick={() => run.mutate()}>
-          {action}
-        </Button>
-        <Button variant="quiet" onClick={onClose}>
-          Keep my order
-        </Button>
-      </div>
-    </Dialog>
-  );
-}
-
 const memberColumns = [
   {
     key: 'label',
@@ -203,18 +182,31 @@ const ALERT_TEXT = {
   failed: 'Not reached',
 };
 
+const homes = (n) => (n === 1 ? '1 home' : `${n} homes`);
+
+/** Says who has been told and who is still waiting for quiet hours to end. */
+function alertSummary(alerts) {
+  const waiting = alerts.filter((a) => a.status === 'queued').length;
+  const told = alerts.length - waiting;
+  if (!waiting) return `We told ${homes(told)} within 500 m.`;
+  if (!told) return `We will email ${homes(waiting)} within 500 m at 8 am.`;
+  return `We told ${homes(told)} within 500 m, and will email ${waiting} more at 8 am.`;
+}
+
 function Alerts({ order }) {
   if (order.status !== 'requested') return null;
   const { alerts } = order;
   return (
     <Card title="Neighbours alerted by email">
       {alerts.length === 0 ? (
-        <p className="text-slate-700">No homes near you have email alerts on yet.</p>
+        <p className="text-slate-700">
+          {order.alertsReady
+            ? 'We did not email anyone about this order. Homes near you may have alerts off, or have an order already.'
+            : 'Looking for homes near you to tell…'}
+        </p>
       ) : (
         <>
-          <p className="mb-2 text-slate-700">
-            We told {alerts.length} {alerts.length === 1 ? 'home' : 'homes'} within 500 m.
-          </p>
+          <p className="mb-2 text-slate-700">{alertSummary(alerts)}</p>
           <ul className="divide-y divide-line">
             {alerts.map((a, i) => (
               <li key={a.label + i} className="flex justify-between gap-3 py-2">
@@ -236,7 +228,7 @@ function Alerts({ order }) {
 function Request({ order }) {
   const [dialog, setDialog] = useState(null);
   const close = () => setDialog(null);
-  const active = ['requested', 'accepted'].includes(order.status);
+  const { soloTotal, total } = order.price;
   return (
     <div className="grid gap-4">
       <StatusBanner order={order} />
@@ -258,37 +250,23 @@ function Request({ order }) {
           <p className="mt-2 text-small text-slate-500">
             Order {order.number}. Pay cash on delivery.
           </p>
-          {active && (
-            <div className="mt-4">
-              <Button variant="destructive" block onClick={() => setDialog('cancel')}>
-                Cancel request
-              </Button>
-              <p className="mt-2 text-small text-slate-700">
-                Free to cancel until the tanker is on the way.
-              </p>
-            </div>
-          )}
+          <div className="mt-4">
+            <CancelOrder order={order} />
+          </div>
         </Card>
       </div>
       {dialog === 'invite' && <InviteDialog poolId={order.pool.id} onClose={close} />}
       {dialog === 'switch' && (
         <ConfirmDialog
           title="Switch to solo?"
-          description={`You leave the shared trip and pay ${formatMoney(order.price.soloTotal)} instead of ${formatMoney(order.price.total)}.`}
+          description={
+            soloTotal > total
+              ? `You leave the shared trip and pay ${formatMoney(soloTotal)} instead of ${formatMoney(total)}.`
+              : `You still pay ${formatMoney(total)}, but neighbours can no longer join and lower it.`
+          }
           action="Switch to solo"
           path={`/orders/${order.id}/switch-to-solo`}
           done="Switched to solo"
-          onClose={close}
-        />
-      )}
-      {dialog === 'cancel' && (
-        <ConfirmDialog
-          title="Cancel this order?"
-          description="Nothing is charged. Neighbours in the trip keep their price."
-          action="Cancel my order"
-          variant="destructive"
-          path={`/orders/${order.id}/cancel`}
-          done="Order cancelled"
           onClose={close}
         />
       )}

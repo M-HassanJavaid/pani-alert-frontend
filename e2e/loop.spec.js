@@ -21,6 +21,7 @@ test('a new customer signs up, saves an address and orders in under 3 minutes', 
     geolocation: { latitude: 24.9221, longitude: 67.0901 },
   });
   await expect(maria).toHaveURL(/\/c\/address/);
+  await maria.getByLabel('Your name').fill('Maria Ali');
   await maria.getByLabel('Area').selectOption({ label: 'Gulshan-e-Iqbal Block 5' });
   await maria.getByRole('radio', { name: 'House' }).click();
   await maria.getByLabel('Lane or street').fill('Lane 4');
@@ -69,6 +70,8 @@ test('the owner accepts, delivers with the codes and sees the total', async ({ b
   await card.getByRole('button', { name: 'Accept trip' }).click();
   await owner.waitForURL(/\/o\/trip/);
   await owner.getByRole('button', { name: 'Start trip' }).click();
+  // Leaving hours before the window is asked about first.
+  await owner.getByRole('button', { name: 'Start now' }).click();
 
   ahmed = await signIn(browser, 'ahmed@example.com');
   const codeOf = async (page) => {

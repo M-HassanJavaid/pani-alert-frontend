@@ -86,7 +86,11 @@ function ActiveOrder({ order }) {
       <p className="font-semibold">
         {formatGallons(order.gallons)}, {formatWindow(order.windowStart, order.windowEnd)}
       </p>
-      <p className="mb-4 text-slate-700">{LINES[order.status]}</p>
+      <p className="mb-4 text-slate-700">
+        {order.stopLocked
+          ? 'The delivery code did not match. Our support team will call you to sort it out.'
+          : LINES[order.status]}
+      </p>
       <ButtonLink to={step.to}>{step.label}</ButtonLink>
     </Card>
   );

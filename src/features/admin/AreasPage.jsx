@@ -10,13 +10,14 @@ import {
   ErrorBanner,
   Input,
   Loaded,
+  Pager,
   Table,
   Tag,
   Textarea,
 } from '@/components/ui/index.js';
 import { api } from '@/lib/api.js';
 import { areaSchema } from '@/shared/index.js';
-import { useAdminMutation } from './common.jsx';
+import { dateTime, useAdminList, useAdminMutation } from './common.jsx';
 
 /** Turns lines of "latitude, longitude" into a closed boundary. */
 export function parseCorners(text) {
@@ -100,6 +101,38 @@ const columns = [
   { key: 'actions', label: 'Actions', hideLabel: true, render: (a) => <ToggleArea area={a} /> },
 ];
 
+const waitingColumns = [
+  { key: 'areaName', label: 'Area they typed' },
+  { key: 'email', label: 'Email' },
+  {
+    key: 'location',
+    label: 'Their pin',
+    render: ({ location: { lat, lng } }) => `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+  },
+  { key: 'createdAt', label: 'Asked', render: (w) => dateTime(w.createdAt) },
+];
+
+/** People outside every area who want to be told when we reach them. */
+function Waitlist() {
+  const { list, setPage } = useAdminList('waitlist');
+  return (
+    <Card title="Waiting for a new area">
+      <Loaded query={list}>
+        {({ items, meta }) =>
+          items.length ? (
+            <>
+              <Table caption="People waiting" columns={waitingColumns} rows={items} />
+              <Pager meta={meta} onPage={setPage} />
+            </>
+          ) : (
+            <p className="text-slate-700">Nobody is waiting right now.</p>
+          )
+        }
+      </Loaded>
+    </Card>
+  );
+}
+
 export function AreasPage() {
   const areas = useQuery({ queryKey: ['admin', 'areas'], queryFn: () => api.get('/admin/areas') });
   const [adding, setAdding] = useState(false);
@@ -125,6 +158,9 @@ export function AreasPage() {
           }
         </Loaded>
       </Card>
+      <div className="mt-4">
+        <Waitlist />
+      </div>
       {adding && <AddArea onClose={() => setAdding(false)} />}
     </>
   );

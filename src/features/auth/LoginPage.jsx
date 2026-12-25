@@ -3,12 +3,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, Receipt, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Button, Card, Checkbox, ErrorBanner, Icon, Input } from '@/components/ui/index.js';
 import { api } from '@/lib/api.js';
 import { safeReturnTo, setSignedIn, useAuth } from '@/lib/auth.js';
 import { applyFieldErrors } from '@/lib/forms.js';
-import { useCountdown } from '@/lib/hooks.js';
+import { useCountdown, useTitle } from '@/lib/hooks.js';
 import {
   CONSENT_TEXT,
   OTP_LENGTH,
@@ -135,10 +135,12 @@ export function LoginPage() {
   const status = useAuth((s) => s.status);
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  useTitle('Sign in');
   if (status === 'in') return <Navigate to={safeReturnTo(params.get('returnTo')) ?? '/'} replace />;
   return (
     <div className="grid items-center gap-8 lg:grid-cols-2 lg:py-10">
-      <div className="rounded-panel bg-navy-900 p-6 text-white md:p-10">
+      {/* On a phone the form comes first, so nobody has to scroll to sign in. */}
+      <div className="order-last rounded-panel bg-navy-900 p-6 text-white md:p-10 lg:order-none">
         <h1 className="text-display">Water delivered, without the phone calls</h1>
         <p className="mt-3 text-h3">Order a tanker in a minute and share the trip to pay less.</p>
         <ul className="mt-8 grid gap-5">
@@ -171,6 +173,15 @@ export function LoginPage() {
               setSent(true);
             }}
           />
+        )}
+        {!sent && (
+          <p className="mt-4 border-t border-line pt-3 text-small text-slate-700">
+            Own a tanker? We add owners ourselves, so{' '}
+            <Link to="/help" className="font-semibold text-tide-600 underline">
+              ask us to add you
+            </Link>{' '}
+            before you sign in.
+          </p>
         )}
       </Card>
     </div>
