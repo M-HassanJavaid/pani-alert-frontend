@@ -1,0 +1,9 @@
+export { AddressPage } from '@/features/address/AddressPage.jsx';
+export { HomePage } from '@/features/home/HomePage.jsx';
+export { ConfirmPage } from '@/features/orders/ConfirmPage.jsx';
+export { OrderPage } from '@/features/orders/OrderPage.jsx';
+export { OrdersPage } from '@/features/orders/OrdersPage.jsx';
+export { RequestPage } from '@/features/orders/RequestPage.jsx';
+export { TrackPage } from '@/features/orders/TrackPage.jsx';
+export { ProfilePage } from '@/features/profile/ProfilePage.jsx';
+export { MessagesPage } from '@/features/messages/MessagesPage.jsx';

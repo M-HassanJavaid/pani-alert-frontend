@@ -1,0 +1,100 @@
+/* Brand tokens (spec 4.3 to 4.8). The only place colours are written as raw values. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-navy-900: #0a1f3d;
+  --color-navy-700: #12376b;
+  --color-tide-600: #0f6cbd;
+  --color-tide-700: #0b5698;
+  --color-tide-50: #eaf3fb;
+  --color-aqua-400: #2bc4d9;
+  --color-aqua-100: #d8f4f8;
+  --color-sand-50: #faf8f4;
+  --color-sand-200: #ede7da;
+  --color-gold-500: #b8893b;
+  --color-slate-900: #0f172a;
+  --color-slate-700: #334155;
+  --color-slate-500: #64748b;
+  --color-slate-300: #cbd5e1;
+  --color-slate-200: #e2e8f0;
+  --color-slate-100: #f1f5f9;
+  --color-line: #e3e8ef;
+  --color-success-600: #0f7b53;
+  --color-success-50: #e6f5ee;
+  --color-warning-600: #b45309;
+  --color-warning-50: #fef3e2;
+  --color-danger-600: #b42318;
+  --color-danger-50: #fdecea;
+  --color-info-600: var(--color-tide-600);
+
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-display: 2.5rem;
+  --text-display--line-height: 3rem;
+  --text-h1: 1.75rem;
+  --text-h1--line-height: 2.25rem;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h3: 1rem;
+  --text-h3--line-height: 1.5rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.25rem;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1rem;
+  --text-code: 2rem;
+  --text-code--line-height: 2.5rem;
+
+  --radius-*: initial;
+  --radius-input: 8px;
+  --radius-button: 10px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --radius-tail: 4px;
+  --radius-pill: 999px;
+
+  --shadow-*: initial;
+  --shadow-float: 0 6px 24px rgb(10 31 61 / 0.08);
+
+  --breakpoint-*: initial;
+  --breakpoint-xs: 480px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+
+  --container-page: 1240px;
+  --ease-brand: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: var(--ease-brand);
+  --animate-enter: enter 200ms var(--ease-brand);
+  --animate-page: enter 280ms var(--ease-brand);
+  --animate-pulse: pulse 1.6s ease-in-out infinite;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}
+
+/* One step smaller on phones. */
+@media (max-width: 767px) {
+  :root {
+    --text-display: 1.75rem;
+    --text-display--line-height: 2.25rem;
+    --text-h1: 1.375rem;
+    --text-h1--line-height: 1.875rem;
+    --text-h2: 1.125rem;
+    --text-h2--line-height: 1.625rem;
+  }
+}
