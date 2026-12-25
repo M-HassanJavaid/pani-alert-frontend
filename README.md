@@ -27,6 +27,6 @@ You need Node.js 22 or newer and the backend running on http://localhost:4000.
 
 ## Deploy on Vercel
 
-Import this repository. `vercel.json` holds the settings. It also forwards `/api` to the backend, so sign-in works as on one site. If the backend moves, change its address there.
+Import this repository. `vercel.json` holds the settings. It also forwards `/api` to the backend, so sign-in works as on one site. If the backend moves, change its address there. `VITE_API_URL` is ignored on Vercel, because browsers drop the sign-in cookie of another site.
 
 Set `VITE_TILE_URL` and `VITE_TILE_ATTRIBUTION` to a map provider that allows production traffic. Without them, maps show pins but no streets.

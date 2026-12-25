@@ -1,6 +1,6 @@
 import { setSignedIn, setSignedOut, useAuth } from './auth.js';
 
-const BASE = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
+const BASE = `${(import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')}/api/v1`;
 
 /** A failed call, with the API's stable code. Network trouble uses the code `NETWORK`. */
 export class ApiError extends Error {
